@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Спортивный клуб - Запись</title>
+    <style>
+        body { font-family: Arial; margin: 40px; }
+        input, select, button { padding: 10px; margin: 5px; font-size: 16px; }
+    </style>
+</head>
+<body>
+    <h1>🥊 Записаться на тренировку</h1>
+    
+    <form id="applicationForm">
+        <input type="text" name="name" placeholder="Ваше имя" required><br>
+        <input type="tel" name="phone" placeholder="Телефон" required><br>
+        
+        <select name="sport_type" id="sportSelect" required>
+            <option value="">Загрузка видов спорта...</option>
+        </select><br>
+        
+        <button type="submit">Отправить заявку</button>
+    </form>
+
+    <div id="result"></div>
+
+    <script>
+        // Загружаем виды спорта при загрузке страницы
+        function loadSports() {
+            console.log("Загружаем виды спорта...");
+            
+            fetch('http://127.0.0.1:3000/api/sports')
+                .then(response => {
+                    console.log("Ответ получен:", response);
+                    return response.json();
+                })
+                .then(sports => {
+                    console.log("Виды спорта:", sports);
+                    const select = document.getElementById('sportSelect');
+                    select.innerHTML = '<option value="">Выберите вид спорта</option>';
+                    
+                    sports.forEach(sport => {
+                        const option = document.createElement('option');
+                        option.value = sport;
+                        option.textContent = sport;
+                        select.appendChild(option);
+                    });
+                })
+                .catch(error => {
+                    console.error("Ошибка загрузки:", error);
+                    document.getElementById('sportSelect').innerHTML = 
+                        '<option value="">Ошибка загрузки</option>';
+                });
+        }
+
+        // Загружаем виды спорта при загрузке страницы
+        document.addEventListener('DOMContentLoaded', loadSports);
+
+        // Отправка формы
+        document.getElementById('applicationForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const data = {
+                name: formData.get('name'),
+                phone: formData.get('phone'),
+                sport_type: formData.get('sport_type')
+            };
+
+            console.log("Отправляем данные:", data);
+
+            fetch('http://127.0.0.1:3000/api/application', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(result => {
+                document.getElementById('result').innerHTML = 
+                    '<p style="color: green;">✅ Заявка отправлена! ID: ' + result.applicationId + '</p>';
+                this.reset();
+                loadSports(); // Перезагружаем список
+            })
+            .catch(error => {
+                console.error("Ошибка отправки:", error);
+                document.getElementById('result').innerHTML = 
+                    '<p style="color: red;">❌ Ошибка при отправке заявки</p>';
+            });
+        });
+    </script>
+</body>
+</html>
